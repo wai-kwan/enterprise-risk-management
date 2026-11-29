@@ -10,7 +10,7 @@ It works in two modes:
 - **Generation Mode**: identifies `N` new risks from a project, scenario or company profile and builds a complete register.
 - **Completion Mode**: takes a risk register you have only partly filled in, in any layout, or a plain list of risks, and completes it, keeping your own values.
 
-The AI agent can also use two companion skills alongside it: [risk-discovery](https://github.com/wai-kwan/risk-discovery) to discover risks through a facilitated workshop or interview, and [kri](https://github.com/wai-kwan/key-risk-indicator) to create Key Risk Indicators for the risks in the register (see [Companion Skills](#companion-skills)).
+The AI agent can also use three companion skills alongside it: [risk-discovery](https://github.com/wai-kwan/risk-discovery) to discover risks through a facilitated workshop or interview, [risk-heatmap](https://github.com/wai-kwan/risk-heatmap) to plot the risks on a 5 by 5 heat map, and [kri](https://github.com/wai-kwan/key-risk-indicator) to create Key Risk Indicators for the risks in the register (see [Companion Skills](#companion-skills)).
 
 ---
 
@@ -48,7 +48,7 @@ The AI agent can also use two companion skills alongside it: [risk-discovery](ht
 Each identified risk is evaluated dynamically against its explicit qualitative drivers and consequence outcomes using standard, structured Enterprise Risk Management methodology.
 
 ### Causes and Effects
-Each risk gets **2 to 3 Causes and 2 to 3 Effects**, never more than 3. The skill picks the most important ones and stops when further items would overlap or be minor. A risk that genuinely has a single cause or effect keeps just one rather than being padded with near duplicates.
+Each risk gets **2 to 3 Causes and 2 to 3 Effects**. The skill picks the most important ones and stops when further items would overlap or be minor. A risk that genuinely has a single cause or effect keeps just one rather than being padded with near duplicates.
 
 ### Likelihood Scale
 Likelihood is assessed based on the mathematical probability of the underlying **Causes** materializing:
@@ -75,7 +75,7 @@ The tool maps boundaries into four clear text-only risk classification tags opti
 - **MODERATE** (Risk Scores 5 to 9)
 - **LOW** (Risk Scores 1 to 4)
 
-The register is sorted from the highest Risk Score to the lowest (ties: higher Impact first).
+The register is sorted from the highest Risk Score to the lowest (ties: higher Impact first, then the order the risks were identified).
 
 *Tip: Open `risk_register.csv` in Microsoft Excel, select your Risk Criticality column, and navigate to **Home -> Conditional Formatting -> Highlight Cells Rules -> Equal To...** to instantly apply custom corporate background highlight fills to the tags.*
 
@@ -91,7 +91,7 @@ Before processing, the AI agent evaluates the user prompt for three core paramet
 2. **Risk Category Filter**: Filters strictly by `Strategic`, `Operational`, `Financial`, or `Enterprise` (default). The 'Enterprise' option will encompass a balanced mix of top Strategic, Operational, and Financial risks.
 3. **Risk Context Validation**: Expects a clear operational context (project brief, timeline, scenario, or company profile). **If the context is ambiguous, the agent will pause and prompt the user for clarification before executing.**
 
-The output is saved as `risk_register.csv` in the workspace directory. If a file of that name already exists, the skill asks before replacing it, and otherwise saves the new register as `risk_register_2.csv` (or the next unused number).
+The output is saved as `risk_register.csv` in the workspace directory, or under a name you give. If a file of that name already exists, the skill never overwrites it: it saves the new register with `_2` added before the `.csv` extension (for example `risk_register_2.csv`, or the next higher unused number) and tells you.
 
 ---
 
@@ -101,22 +101,22 @@ Give the skill a register you have started, whether it is a CSV or spreadsheet, 
 
 **Your values always win.**
 - Your words are never reworded, shortened, reordered or removed. Only empty fields are filled.
-- If you gave only one Cause or Effect, the skill keeps yours first and adds one more to reach the minimum of 2 (up to 3 only if you ask it to enrich the register). Each added Cause or Effect gets a matching control.
+- If you gave only one Cause or Effect, the skill keeps yours first and adds one or two more, so there are 2 to 3 in total (unless the risk genuinely has only one). If you gave two or more, all of yours are kept, even if there are more than 3, and none are added. Each added Cause or Effect gets a matching control.
 - Formatting is made spreadsheet safe without changing any words: list markers such as `-`, `•` or `1.` become `*`.
 
 **Flexible input.**
 - Columns are matched by meaning, not exact header: "Risk Name" is read as the Risk Title, "Root cause" as Causes, "Probability" as Likelihood, and so on.
 - Text ratings are converted to numbers ("Likely" becomes 4, "Medium" becomes 3).
 - Columns that do not belong in the register (such as Owner or Status) are left out, and the skill tells you which.
-- The only requirement is a Risk Title or a Description for each risk.
+- The only requirement is a Risk Title or a Description for each risk. Rows with neither are skipped and reported.
 
-**Consistent scoring.** Risk Score and Risk Criticality are always recalculated from the final Likelihood and Impact. If this changes a score you supplied, the skill flags it.
+**Consistent scoring.** Risk Score and Risk Criticality are always recalculated from the final Likelihood and Impact. If this changes a score you supplied, the skill flags it. If you gave only a Risk Criticality, your band stands: the skill picks the Likelihood and Impact within that band that best fit the Causes and Effects, and flags the ratings if the Causes and Effects point to a lower band. A Risk Score that no Likelihood and Impact pair can produce (such as 21) is treated as the band it falls in (CRITICAL).
 
-**Your IDs are kept.** Rows are sorted by score, but your own Risk IDs stay as they are so your references remain valid. IDs are assigned only where none were given.
+**Your IDs are kept.** Rows are sorted by score, but your own Risk IDs stay as they are so your references remain valid. IDs are assigned only where none were given, and a risk missing an ID gets the next highest unused number.
 
-**Your file is never changed.** The completed register is saved next to your input with `_completed` added to the name, for example `Q3_risks.xlsx` becomes `Q3_risks_completed.csv`. Pasted input is saved as `risk_register_completed.csv`.
+**Your file is never changed.** The completed register is saved next to your input with `_completed` added to the name, for example `Q3_risks.xlsx` becomes `Q3_risks_completed.csv`. Pasted input is saved as `risk_register_completed.csv`. If that name is already taken, the skill adds `_2` (or the next higher unused number) instead of overwriting, and tells you.
 
-**A clear report.** A CSV cannot show which values were yours and which were generated, so the skill ends with a short report: for each risk, which fields it generated or topped up, plus every conversion, recalculation, formatting fix and dropped column. Generated ratings and controls are proposals for the risk owner to review.
+**A clear report.** A CSV cannot show which values were yours and which were generated, so the skill ends with a short report: for each risk, which fields it generated or topped up, plus every conversion, recalculation, formatting fix, skipped row and dropped column, and any ratings set to match a Risk Criticality you gave. Generated ratings and controls are proposals for the risk owner to review. The report ends with an offer to create a heat map or KRIs from the saved file.
 
 ### Example
 Input:
@@ -126,20 +126,21 @@ Loss of our sole supplier disrupting production,Single source contract,Likely,He
 Key engineers leaving during the product launch,,,
 ```
 
-The skill keeps "Single source contract" as the first Cause of the first risk and adds a second, converts "Likely" to 4, generates every other field with 2 to 3 Causes and Effects per risk, sorts the risks by score, assigns R1 and R2, and reports that the Owner column was not carried over.
+The skill keeps "Single source contract" as the first Cause of the first risk and adds one or two more after it, converts "Likely" to 4, generates every other field with 2 to 3 Causes and Effects per risk, sorts the risks by score, assigns R1 and R2, and reports that the Owner column was not carried over.
 
 ---
 
 ## Companion Skills
 
-ERM is the foundation of a family of risk management skills that share the same 14-column register format. When they are installed, the AI agent can use them alongside ERM to **discover risks** and **create KRIs**:
+ERM is the foundation of a family of risk management skills that share the same 14-column register format. When they are installed, the AI agent can use them alongside ERM to **discover risks**, **plot a heat map** and **create KRIs**:
 
 | Skill | What the AI agent uses it for |
 |---|---|
 | [risk-discovery](https://github.com/wai-kwan/risk-discovery) | **Discover risks** through a facilitated, time-boxed workshop or interview, drawing out the participants' own top risks into an ERM format register. A session can be handed over to ERM to complete the register |
+| [risk-heatmap](https://github.com/wai-kwan/risk-heatmap) | **Plot the risks** of an ERM format register on a colour-coded 5 by 5 heat map, calling ERM to complete a register that is missing information |
 | [kri](https://github.com/wai-kwan/key-risk-indicator) | **Create Key Risk Indicators** with Green, Amber and Red thresholds for the risks in the register, calling ERM to fill in a register that is missing information |
 
-A typical flow: discover risks with risk-discovery, complete and rate them with ERM, then create KRIs with kri to monitor them. ERM suggests risk-discovery when you want to find risks with your team, and offers kri after producing or completing a register. If a companion is not installed, it gives you the link.
+A typical flow: discover risks with risk-discovery, complete and rate them with ERM, plot them with risk-heatmap, then create KRIs with kri to monitor them. After producing or completing a register, ERM offers risk-heatmap and kri as next steps and names the file it just saved, so they use it and not an older register. If a companion is not installed, it gives you the link.
 
 ---
 
@@ -170,6 +171,7 @@ Download the packaged `erm.skill` file from this repository and upload it under 
 ### Recommended companions
 ```bash
 npx skills add wai-kwan/risk-discovery
+npx skills add wai-kwan/risk-heatmap
 npx skills add wai-kwan/key-risk-indicator
 ```
 
@@ -207,7 +209,7 @@ Once the skill folder is added to your environment workspace, ask in plain langu
 
 - **Author**: [wai-kwan](https://github.com/wai-kwan)
 - **Specification Standard**: Built to align with the [agentskills.io](https://agentskills.io) open ecosystem.
-- **Companion skills**: [risk-discovery](https://github.com/wai-kwan/risk-discovery) and [kri](https://github.com/wai-kwan/key-risk-indicator)
+- **Companion skills**: [risk-discovery](https://github.com/wai-kwan/risk-discovery), [risk-heatmap](https://github.com/wai-kwan/risk-heatmap) and [kri](https://github.com/wai-kwan/key-risk-indicator)
 
 Feedback, corporate framework contributions, and issue logs are welcome via GitHub Issues.
 
